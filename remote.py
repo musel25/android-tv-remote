@@ -23,7 +23,7 @@ KEYS = {
 }
 
 
-def make_remote(host):
+def make_remote(host, *, enable_ime=False):
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
     state = data_home / "android-tv-remote"
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -32,7 +32,7 @@ def make_remote(host):
         str(state / "client-cert.pem"),
         str(state / "client-key.pem"),
         host,
-        enable_ime=False,
+        enable_ime=enable_ime,
     )
 
 

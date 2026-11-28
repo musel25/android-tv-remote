@@ -1,6 +1,6 @@
 # Android TV Remote
 
-Control a Google TV or Android TV from a Linux laptop. The desktop window has a directional pad, OK, Back, Home, playback, and volume controls. A terminal remote is also available.
+Control a Google TV or Android TV from a Linux laptop. The desktop window sends typed text and has a directional pad, OK, Back, Home, playback, and volume controls. A terminal remote is also available.
 
 Both interfaces use the [androidtvremote2](https://github.com/tronikos/androidtvremote2) library and the TV's Android TV Remote Service. Connect the laptop and TV to the same local network.
 
@@ -28,11 +28,17 @@ Enter the pairing code shown on the TV. Later sessions use the saved pairing. Th
 
 The optional `--name` flag sets the TV name shown in the window. The arrow keys move the selection on the TV. Escape sends Back.
 
+To enter text, open a search box or another text field on the TV. Click **Type or paste text** in TV Remote, enter your text, and press Enter or click **Send**. The arrow keys move the cursor while you edit the laptop text. The TV app must accept remote text input.
+
 To use the terminal remote:
 
 ```sh
 uv run --locked python remote.py TV_IP_ADDRESS
 ```
+
+## Checks
+
+Run `uv run --locked python -m unittest -v` from a desktop session with a display. The tests check typing and arrow-key behavior without requiring a TV.
 
 ## If the TV does not connect
 
