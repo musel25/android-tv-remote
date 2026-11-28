@@ -1,0 +1,10 @@
+[project]
+name = "android-tv-remote"
+version = "0.1.0"
+description = "Control Google TV and Android TV from a Linux laptop"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["androidtvremote2==0.3.3"]
+
+[tool.uv]
+package = false
