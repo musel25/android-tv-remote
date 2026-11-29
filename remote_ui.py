@@ -6,14 +6,14 @@ import os
 import re
 
 import gi
+from androidtvremote2 import CannotConnect, ConnectionClosed, InvalidAuth
+from gi.events import GLibEventLoopPolicy
+
+from remote import KEYS, make_remote
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.events import GLibEventLoopPolicy
-from gi.repository import Adw, Gdk, Gtk
-from androidtvremote2 import CannotConnect, ConnectionClosed, InvalidAuth
-
-from remote import KEYS, make_remote
+from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
 
 SHORTCUTS = {
@@ -67,6 +67,26 @@ class RemoteWindow(Adw.ApplicationWindow):
 
         self.controls = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, sensitive=False)
         body.append(self.controls)
+
+        text_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        text_row = Gtk.Box(spacing=8)
+        self.text_entry = Gtk.Entry(placeholder_text="Type or paste text", hexpand=True)
+        self.text_entry.update_property([Gtk.AccessibleProperty.LABEL], ["TV text"])
+        self.text_entry.connect("activate", self.send_text)
+        text_row.append(self.text_entry)
+        send_button = Gtk.Button(label="Send", sensitive=False)
+        send_button.connect("clicked", self.send_text)
+        self.text_entry.connect(
+            "changed", lambda entry: send_button.set_sensitive(bool(entry.get_text()))
+        )
+        text_row.append(send_button)
+        text_group.append(text_row)
+        text_hint = Gtk.Label(label="Open a text field on the TV first.", xalign=0)
+        text_hint.add_css_class("dim-label")
+        text_hint.add_css_class("caption")
+        text_group.append(text_hint)
+        self.controls.append(text_group)
+
         pad = Gtk.Grid(
             row_spacing=8, column_spacing=8, halign=Gtk.Align.CENTER,
             row_homogeneous=True, column_homogeneous=True,
@@ -112,6 +132,9 @@ class RemoteWindow(Adw.ApplicationWindow):
         modifiers = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK
         if command is None or state & modifiers or not self.controls.get_sensitive():
             return False
+        focus = self.get_focus()
+        if focus is self.text_entry or (focus and focus.is_ancestor(self.text_entry)):
+            return False
         self.send(command)
         return True
 
@@ -139,7 +162,7 @@ class RemoteWindow(Adw.ApplicationWindow):
         if self.remote:
             self.remote.disconnect()
         try:
-            self.remote = make_remote(self.host)
+            self.remote = make_remote(self.host, enable_ime=True)
             async with asyncio.timeout(8):
                 if await self.remote.async_generate_cert_if_missing():
                     await self.start_pairing()
@@ -209,6 +232,17 @@ class RemoteWindow(Adw.ApplicationWindow):
                 self.remote.send_key_command(KEYS[command])
             except ConnectionClosed:
                 self.connection_changed(False)
+
+    def send_text(self, _widget):
+        text = self.text_entry.get_text()
+        if not text or not self.controls.get_sensitive():
+            return
+        try:
+            self.remote.send_text(text)
+        except ConnectionClosed:
+            self.connection_changed(False)
+        else:
+            self.text_entry.set_text("")
 
     def disconnect(self):
         if self.task and not self.task.done():
